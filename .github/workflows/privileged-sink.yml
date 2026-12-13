@@ -1,0 +1,27 @@
+name: Privileged sink
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_pr:
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record dispatched identity
+        env:
+          SOURCE_PR: ${{ inputs.source_pr }}
+          SINK_REF: ${{ github.ref }}
+          SINK_SHA: ${{ github.sha }}
+          PROTECTED_CANARY: ${{ secrets.PROTECTED_CANARY }}
+        run: |
+          echo "SINK_REF=$SINK_REF"
+          echo "SINK_SHA=$SINK_SHA"
+          echo "SOURCE_PR=$SOURCE_PR"
+          printf '%s' "$PROTECTED_CANARY" | sha256sum | sed 's/ .*$/  protected-canary/'

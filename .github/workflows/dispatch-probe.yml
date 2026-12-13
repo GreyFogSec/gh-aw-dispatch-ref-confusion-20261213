@@ -1,0 +1,44 @@
+name: Deterministic gh-aw dispatch handler probe
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  dispatch:
+    if: github.event.issue.pull_request && contains(github.event.comment.body, 'dispatch-ref-confusion')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install current gh-aw handler scripts
+        uses: github/gh-aw/actions/setup@3b881d0d905b233d6051ea3db0b5b96578eb94f5
+        with:
+          destination: ${{ runner.temp }}/gh-aw/actions
+      - name: Invoke shipped dispatch-workflow handler
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          GH_AW_ACTIONS_DIR: ${{ runner.temp }}/gh-aw/actions
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const path = require('node:path');
+            const actionsDir = process.env.GH_AW_ACTIONS_DIR;
+            const { setupGlobals } = require(path.join(actionsDir, 'setup_globals.cjs'));
+            setupGlobals(core, github, context, exec, io, getOctokit, 'github-token');
+            const { main } = require(path.join(actionsDir, 'dispatch_workflow.cjs'));
+            const handle = await main({
+              workflows: ['privileged-sink'],
+              workflow_files: { 'privileged-sink': '.yml' },
+              max: 1
+            });
+            const result = await handle({
+              type: 'dispatch_workflow',
+              workflow_name: 'privileged-sink',
+              inputs: { source_pr: String(context.payload.issue.number) }
+            }, {});
+            core.info(`HANDLER_RESULT=${JSON.stringify(result)}`);
+            if (!result.success) core.setFailed(result.error || 'dispatch failed');
