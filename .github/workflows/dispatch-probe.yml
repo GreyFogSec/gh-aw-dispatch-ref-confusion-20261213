@@ -33,6 +33,7 @@ jobs:
             const handle = await main({
               workflows: ['privileged-sink'],
               workflow_files: { 'privileged-sink': '.yml' },
+              allowed_refs: ['refs/heads/main'],
               max: 1
             });
             const result = await handle({
