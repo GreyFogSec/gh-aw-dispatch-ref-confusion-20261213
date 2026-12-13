@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install current gh-aw handler scripts
-        uses: github/gh-aw/actions/setup@3b881d0d905b233d6051ea3db0b5b96578eb94f5
+        uses: github/gh-aw/actions/setup@dc0b1fc291e4b45f818ae336db0b974bf286ea86
         with:
           destination: ${{ runner.temp }}/gh-aw/actions
       - name: Invoke shipped dispatch-workflow handler
@@ -33,7 +33,6 @@ jobs:
             const handle = await main({
               workflows: ['privileged-sink'],
               workflow_files: { 'privileged-sink': '.yml' },
-              allowed_refs: ['refs/heads/main'],
               max: 1
             });
             const result = await handle({
